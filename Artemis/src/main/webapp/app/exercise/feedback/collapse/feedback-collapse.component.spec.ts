@@ -1,0 +1,89 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FeedbackCollapseComponent } from 'app/exercise/feedback/collapse/feedback-collapse.component';
+import { FeedbackItem } from 'app/exercise/feedback/item/feedback-item';
+import { TranslateService, TranslateStore } from '@ngx-translate/core';
+import { MockTranslateService } from 'test/helpers/mocks/service/mock-translate.service';
+
+describe('FeedbackCollapseComponent', () => {
+    /*
+     * Same value as in feedback-collapse.component.ts
+     */
+    const FEEDBACK_PREVIEW_CHARACTER_LIMIT = 300;
+    let component: FeedbackCollapseComponent;
+    let fixture: ComponentFixture<FeedbackCollapseComponent>;
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [FeedbackCollapseComponent],
+            providers: [{ provide: TranslateService, useClass: MockTranslateService }, TranslateStore],
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(FeedbackCollapseComponent);
+        component = fixture.componentInstance;
+    });
+
+    it('should not truncate if not necessary', () => {
+        component.feedback = getFeedbackItem('a'.repeat(FEEDBACK_PREVIEW_CHARACTER_LIMIT - 1));
+        fixture.detectChanges();
+
+        expect(component.previewText).toBeUndefined();
+    });
+
+    it('should truncate if necessary', () => {
+        const text = '0123456789'.repeat(FEEDBACK_PREVIEW_CHARACTER_LIMIT);
+        component.feedback = getFeedbackItem(text);
+        fixture.detectChanges();
+
+        const expected = text.slice(0, FEEDBACK_PREVIEW_CHARACTER_LIMIT);
+
+        expect(component.previewText).toBe(expected);
+    });
+
+    it('should only show first line if truncated', () => {
+        const text = '0123456789\n'.repeat(FEEDBACK_PREVIEW_CHARACTER_LIMIT);
+        component.feedback = getFeedbackItem(text);
+        fixture.detectChanges();
+
+        const expected = text.slice(0, text.indexOf('\n'));
+
+        expect(component.previewText).toBe(expected);
+    });
+
+    it('should only show the first line of feedback if truncating necessary', () => {
+        component.feedback = getFeedbackItem('Multi\nLine\nText' + 'a'.repeat(300));
+        fixture.detectChanges();
+
+        expect(component.previewText).toBe('Multi');
+    });
+
+    it('should always set the preview text if the feedback has long feedback', () => {
+        component.feedback = getFeedbackItem('Truncated text [...]', true);
+        fixture.detectChanges();
+
+        expect(component.previewText).toBe('Truncated text [...]');
+    });
+
+    it('should toggle properly', () => {
+        component.feedback = getFeedbackItem('some text');
+        fixture.detectChanges();
+
+        component.toggleCollapse();
+        expect(component.isCollapsed).toBeFalse();
+        component.toggleCollapse();
+        expect(component.isCollapsed).toBeTrue();
+    });
+
+    const getFeedbackItem = (text: string, hasLongFeedbackText = false): FeedbackItem => {
+        return {
+            credits: undefined,
+            name: 'ignored',
+            type: 'Test',
+            text,
+            feedbackReference: {
+                id: 1,
+                result: { id: 2 },
+                hasLongFeedbackText,
+            },
+        };
+    };
+});
